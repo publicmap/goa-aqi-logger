@@ -19,10 +19,18 @@ const DEVICES_URL = 'https://backend.aqionline.in/api/devices';
 const DEVICE_DATA_URL = 'https://backend.aqionline.in/api/users/devices/getdata';
 const DEVICES_PAGE_LIMIT = 50;
 
-// Interval requested from the per-device timeseries endpoint on each run.
-// '1h' returns ~10 minute resolution readings, which comfortably covers the
-// gap since the last hourly run (with overlap so a missed run isn't lossy).
-const TIMESERIES_INTERVAL = process.env.AQI_INTERVAL || '1h';
+// Intervals requested from the per-device timeseries endpoint on each run.
+// The workflow is scheduled hourly, but GitHub Actions often runs it only
+// every 6-10 hours, so '1h' alone (the last hour at ~10 minute resolution)
+// loses everything between runs. Each run therefore also fetches '1d'
+// (hourly averages for the last 24 h) and uses it for the complete hours
+// before the 10 minute data starts (mergeTimeseries). The endpoint only
+// accepts a few intervals: 1h (10 min steps), 1d (hourly), 7d (12 h), 28d
+// (daily). AQI_INTERVAL=<interval> fetches that single interval instead,
+// e.g. for a one-off backfill.
+const DETAIL_INTERVAL = '1h';
+const GAPFILL_INTERVAL = '1d';
+const TIMESERIES_INTERVAL = process.env.AQI_INTERVAL || null;
 // Concurrency for per-device timeseries fetches, to be gentle on the API.
 const CONCURRENCY = 5;
 
@@ -106,15 +114,43 @@ async function fetchAllDevices() {
   return devices;
 }
 
-async function fetchDeviceTimeseries(deviceId) {
-  const url = `${DEVICE_DATA_URL}?device_id=${encodeURIComponent(deviceId)}&interval=${TIMESERIES_INTERVAL}`;
+async function fetchInterval(deviceId, interval) {
+  const url = `${DEVICE_DATA_URL}?device_id=${encodeURIComponent(deviceId)}&interval=${interval}`;
   try {
     const rows = await fetchJson(url);
     return Array.isArray(rows) ? rows : [];
   } catch (error) {
-    log(`WARNING: failed to fetch timeseries for ${deviceId}: ${error.message}`);
+    log(`WARNING: failed to fetch ${interval} timeseries for ${deviceId}: ${error.message}`);
     return [];
   }
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+// Combines the 10 minute readings (`detailed`, interval=1h) with hourly
+// averages (`hourly`, interval=1d) into one time-sorted series. An hourly
+// point is labelled with the start of its hour; it's kept only if that hour
+// is complete before the first 10 minute reading, so the two never cover
+// the same time. The 1d response also ends with a point for the current
+// moment (not on the hour), which is a partial hour and is dropped.
+export function mergeTimeseries(hourly, detailed) {
+  const detailedSorted = detailed.filter(p => p && p.time).slice().sort((a, b) => a.time.localeCompare(b.time));
+  const detailStart = detailedSorted.length ? Date.parse(detailedSorted[0].time) : Infinity;
+  const fill = hourly.filter(p => {
+    if (!p || !p.time) return false;
+    const t = Date.parse(p.time);
+    return Number.isFinite(t) && t % HOUR_MS === 0 && t + HOUR_MS <= detailStart;
+  });
+  return [...fill, ...detailedSorted].sort((a, b) => a.time.localeCompare(b.time));
+}
+
+async function fetchDeviceTimeseries(deviceId) {
+  if (TIMESERIES_INTERVAL) return fetchInterval(deviceId, TIMESERIES_INTERVAL);
+  const [hourly, detailed] = await Promise.all([
+    fetchInterval(deviceId, GAPFILL_INTERVAL),
+    fetchInterval(deviceId, DETAIL_INTERVAL)
+  ]);
+  return mergeTimeseries(hourly, detailed);
 }
 
 async function mapWithConcurrency(items, limit, fn) {
@@ -236,7 +272,7 @@ export async function fetchAndLogAqiData() {
   fs.writeFileSync(GEOJSON_FILE, JSON.stringify(geojson, null, 2));
   log(`Wrote ${geojson.features.length} features to ${path.relative(ROOT_DIR, GEOJSON_FILE)}`);
 
-  log(`Fetching per-device timeseries (interval=${TIMESERIES_INTERVAL})...`);
+  log(`Fetching per-device timeseries (${TIMESERIES_INTERVAL ? `interval=${TIMESERIES_INTERVAL}` : `${DETAIL_INTERVAL} at 10 min resolution, gaps filled from ${GAPFILL_INTERVAL} hourly averages`})...`);
   const state = loadState();
   const rowsByDay = {};
   let totalNewRows = 0;

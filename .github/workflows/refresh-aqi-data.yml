@@ -30,7 +30,11 @@ jobs:
       - name: Fetch and log AQI data
         run: npm start
 
-      - name: Send ntfy alert if any station AQI > 150
+      - name: Build expected ranges and 24h averages
+        run: npm run summary
+        continue-on-error: true  # the dashboard and alert fall back gracefully without it
+
+      - name: Send ntfy alert (AQI > 150, above NAAQS 24h norm, or above usual for the hour)
         run: npm run alert
         continue-on-error: true  # never block the data commit on a notification failure
         env:

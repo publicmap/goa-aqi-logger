@@ -6,11 +6,14 @@
   "type": "module",
   "scripts": {
     "start": "node src/fetch-aqi.js",
+    "summary": "node src/summary.js",
     "alert": "node src/alert.js",
     "build:stations": "node src/build-station-names.js",
-    "test": "node src/test-sensor-values.js && node src/test-connectivity.js",
+    "test": "node src/test-sensor-values.js && node src/test-merge.js && node src/test-summary.js && node src/test-connectivity.js",
+    "test:merge": "node src/test-merge.js",
     "test:values": "node src/test-sensor-values.js",
-    "test:connectivity": "node src/test-connectivity.js"
+    "test:connectivity": "node src/test-connectivity.js",
+    "test:summary": "node src/test-summary.js"
   },
   "engines": {
     "node": ">=20"
