@@ -54,11 +54,17 @@
 
     #app-header {
       display: flex;
+      flex-direction: column;
+      background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .header-main {
+      display: flex;
       align-items: center;
       gap: 24px;
       padding: 10px 20px;
-      background: var(--surface-1);
-      border-bottom: 1px solid var(--border);
       min-width: 0;
     }
 
@@ -125,29 +131,51 @@
       text-underline-offset: 3px;
     }
 
-    .alert-box {
+    /* Alert row along the bottom of the header: green when no station meets
+       an alert condition, solid red when any does. */
+    .alert-strip {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 8px 22px;
+      flex-wrap: wrap;
+      padding: 6px 20px;
+      font-size: 12.5px;
+      background: var(--better-bg);
+      border-top: 1px solid rgba(10, 125, 52, 0.18);
+      color: var(--text-primary);
+    }
+    .alert-strip.active {
+      background: var(--worse);
+      border-top-color: var(--worse);
+      color: #fff;
+    }
+    .alert-strip .as-status { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .alert-strip .as-head { font-weight: 700; white-space: nowrap; }
+    .alert-strip:not(.active) .as-head { color: var(--better); }
+    .alert-strip .as-detail { opacity: 0.85; }
+    .alert-strip .as-top {
+      display: flex; align-items: center; gap: 6px; white-space: nowrap;
+      padding-left: 22px; border-left: 1px solid currentColor;
+      border-left-color: rgba(127, 127, 127, 0.35);
+    }
+    .alert-strip .as-top:empty { display: none; }
+    .alert-strip .as-top .as-label { opacity: 0.8; }
+    .alert-strip a.station-link {
+      color: inherit; font-weight: 600; cursor: pointer;
+      text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px;
+    }
+    .alert-strip.active .mini-aqi { box-shadow: 0 0 0 1.5px #fff; }
+    .alert-strip .as-notify {
       margin-left: auto;
-      padding: 6px 8px 6px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      white-space: nowrap;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+      color: var(--text-primary); background: var(--surface-1);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 3px 12px; text-decoration: none;
     }
-
-    .alert-box.active {
-      background: var(--worse-bg);
-      border-color: rgba(198, 40, 40, 0.25);
-    }
-
-    .alert-box a.station-link {
-      color: inherit;
-      cursor: pointer;
-      text-decoration: underline;
-      text-decoration-thickness: 1px;
-      text-underline-offset: 2px;
-    }
+    .alert-strip.active .as-notify { color: var(--worse); border-color: #fff; }
+    .alert-strip .as-notify:hover { filter: brightness(0.96); }
+    #app-header .alert-strip [title] { cursor: help; }
+    #app-header .alert-strip .as-notify[title] { cursor: pointer; }
 
     .mini-aqi {
       display: inline-block;
@@ -156,23 +184,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .btn-subscribe {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-primary);
-      background: var(--surface-1);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      text-decoration: none;
-    }
-
-    .btn-subscribe:hover {
-      background: var(--page);
-    }
-
     @media (max-width: 1366px) and (min-width: 761px) {
-      .alert-box .hide-1366 { display: none; }
       .goa-stats { gap: 10px; }
     }
 
@@ -189,22 +201,46 @@
     @media (max-width: 1440px) {
       .hide-medium-inline { display: none; }
       .goa-stats { gap: 14px; }
-      #app-header { gap: 16px; }
-      .alert-box { gap: 10px; }
+      .header-main { gap: 16px; }
     }
 
     /* Fixed widths so nothing in the header moves while the values change
        (scrubbing a sparkline, live refresh): the label truncates instead of
        growing, and numbers use fixed-width digits in a fixed-width box. */
+    /* Each metric (AQI, PM2.5, PM10) is its own card with a name on top. */
     .metric {
       flex: none;
-      width: 306px;
-      align-self: flex-end;
+      width: 328px;
+      align-self: stretch;
+      padding: 5px 10px 6px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--page);
+      transition: border-color 0.2s ease;
     }
 
     #goa-aqi-stat {
-      width: 278px;
+      width: 300px;
     }
+
+    .metric-head {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+    .metric .metric-head .metric-name {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-primary);
+    }
+    .metric .metric-head .metric-sub {
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .metric.inspecting { border-color: var(--series-1); }
 
     /* Each column: graphic on top, caption below. Fixed widths so captions
        changing (Normal / Above Normal, scrubbing) never move anything. */
@@ -231,26 +267,15 @@
 
     .metric-caption.above { color: var(--worse); }
 
-    /* "24h Limit: 60" sits above the PM sparklines without taking layout
-       space, so the charts stay level with the gauges. */
-    .spark-col { position: relative; }
+    /* "24h Limit Exceeded" is a little wider than the sparkline; let it
+       spill evenly into the slack on either side instead of truncating. */
+    .spark-col .metric-caption { max-width: none; overflow: visible; }
 
-    .metric-toplabel {
-      position: absolute;
-      bottom: 100%;
-      left: 0;
-      right: 0;
-      margin-bottom: 1px;
-      text-align: center;
-      font-size: 10.5px;
-      color: var(--muted);
-      white-space: nowrap;
-      cursor: help;
+    /* The PM captions ("Within 24h Limit") carry the NAAQS tooltip. */
+    #goa-pm25-spark-cap, #goa-pm10-spark-cap {
       text-decoration: underline dotted;
       text-underline-offset: 2px;
     }
-
-    .metric-toplabel.above { color: var(--worse); font-weight: 600; }
     .metric-caption.below { color: var(--better); }
 
     .metric-value {
@@ -273,8 +298,8 @@
     }
 
     @media (max-width: 1240px) and (min-width: 761px) {
-      .metric { width: 208px; }
-      #goa-aqi-stat { width: 190px; }
+      .metric { width: 230px; }
+      #goa-aqi-stat { width: 212px; }
     }
 
     @media (max-width: 760px) {
@@ -323,16 +348,6 @@
     .metric-spark { cursor: crosshair; }
     #app-header .metric-spark[title] { cursor: crosshair; }
 
-    .live-link {
-      color: var(--series-1);
-      cursor: pointer;
-      text-decoration: underline;
-      margin-left: 4px;
-    }
-
-    #goa-aqi-stat.inspecting .stat-label {
-      color: var(--series-1);
-    }
     .metric-gauge { display: block; }
     .metric-gauge svg { display: block; overflow: visible; }
     .metric-gauge .g-zone { fill: none; stroke-width: 6; transition: stroke-opacity 0.4s ease; }
@@ -372,13 +387,8 @@
     .stat-value.better { color: var(--better); }
     .stat-value.neutral { color: var(--text-secondary); }
 
-    .stat-divider {
-      width: 1px;
-      align-self: stretch;
-      background: var(--gridline);
-    }
-
     #app-main {
+      position: relative;
       display: grid;
       grid-template-columns: 360px minmax(0, 1fr);
       min-height: 0;
@@ -470,6 +480,26 @@
       padding: 10px 14px 4px;
     }
 
+    .list-caption select {
+      font: inherit;
+      text-transform: inherit;
+      letter-spacing: inherit;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed var(--muted);
+      border-radius: 0;
+      padding: 0 11px 0 1px;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      field-sizing: content;
+      background: no-repeat right 1px center / 7px 5px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5'%3E%3Cpath d='M0 0h7L3.5 5z' fill='%23888'/%3E%3C/svg%3E");
+    }
+
+    .list-caption select:hover { color: var(--text-primary); border-bottom-color: var(--text-primary); }
+    .list-caption .list-loading { font-weight: 400; text-transform: none; letter-spacing: 0; }
+
     .station-list {
       list-style: none;
       margin: 0;
@@ -559,9 +589,26 @@
 
     #offline-group .station-row { opacity: 0.6; }
 
-    /* ---- Station detail (replaces the list in the sidebar) ---- */
-    #sidebar.detail #list-view { display: none; }
-    #sidebar:not(.detail) #panel { display: none; }
+    /* ---- Station detail: floating pane at the top left of the map ---- */
+    #app-main:not(.detail) #panel { display: none; }
+
+    #panel {
+      position: absolute;
+      top: 12px;
+      left: calc(360px + 12px);
+      z-index: 6;
+      width: 380px;
+      max-width: calc(100% - 360px - 24px);
+      max-height: calc(100% - 24px);
+      overflow-y: auto;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.16);
+    }
+
+    /* keep the legend clear of the pane */
+    #app-main.detail #legend { left: auto; right: 12px; }
 
     .back-btn {
       position: sticky;
@@ -569,7 +616,7 @@
       z-index: 2;
       display: block;
       width: 100%;
-      text-align: left;
+      text-align: right;
       font: inherit;
       font-size: 12px;
       font-weight: 600;
@@ -759,6 +806,58 @@
       border-radius: 50%;
       background: currentColor;
     }
+
+    /* Header clock: a 12 h analog dial for the time being shown (live, or the
+       moment inspected in the header/station charts). The face is light by
+       day (6am-6pm IST) and dark by night, with a sun or moon and AM/PM. */
+    #hdr-clock {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
+      width: 150px;
+    }
+    #hdr-clock svg { display: block; flex: none; }
+    #hdr-clock .c-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+    #hdr-clock .c-face { transition: fill 0.6s ease; }
+    #hdr-clock .c-tick, #hdr-clock .c-hand { transition: stroke 0.6s ease; }
+    #hdr-clock .c-date { color: var(--text-secondary); white-space: nowrap; }
+    #hdr-clock .c-time { font-weight: 700; font-size: 13px; color: var(--text-primary); white-space: nowrap; }
+    #hdr-clock.inspecting .c-time { color: var(--series-1); }
+    #hdr-clock .c-live {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    #hdr-clock .c-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #2e9d4f; }
+    #hdr-clock .c-now {
+      font: inherit; font-size: 11px; font-weight: 600;
+      color: #fff; background: var(--series-1);
+      border: 0; border-radius: 999px; padding: 1px 9px; cursor: pointer;
+    }
+    #hdr-clock .c-now:hover { filter: brightness(1.1); }
+    #hdr-clock [hidden] { display: none; }
+
+    /* Header temperature: mean of the online stations (or the inspected hour),
+       with a small thermometer filled from TEMP_SCALE.min to .max. */
+    #hdr-temp {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 104px;
+      font-variant-numeric: tabular-nums;
+    }
+    #hdr-temp svg { display: block; flex: none; }
+    #hdr-temp-fill { transition: y 0.45s ease, height 0.45s ease, fill 0.45s ease; }
+    #hdr-temp-bulb { transition: fill 0.45s ease; }
+    @media (prefers-reduced-motion: reduce) { #hdr-temp-fill, #hdr-temp-bulb { transition: none; } }
+    #hdr-temp .t-text { display: flex; flex-direction: column; line-height: 1.2; }
+    #hdr-temp .t-val { font-size: 18px; font-weight: 700; color: var(--text-primary); white-space: nowrap; }
+    #hdr-temp .t-unit { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: 1px; }
+    #hdr-temp .t-cap { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
     #legend {
       position: absolute;
@@ -1243,31 +1342,27 @@
     }
 
     @media (max-width: 760px) {
-      #app-header {
+      .header-main {
         flex-wrap: wrap;
         gap: 8px 16px;
         padding: 8px 16px;
       }
+
+      .alert-strip { padding: 6px 16px; gap: 6px 16px; }
+      .alert-strip .as-top { padding-left: 0; border-left: 0; }
 
       .goa-stats {
         gap: 12px 16px;
         flex-wrap: wrap;
       }
 
-      .stat-divider,
       .hide-narrow {
         display: none;
       }
 
-      #app-header {
+      .header-main {
         flex-direction: column;
         align-items: stretch;
-      }
-
-      .alert-box {
-        margin-left: 0;
-        width: 100%;
-        justify-content: space-between;
       }
 
       #app-main {
@@ -1284,6 +1379,20 @@
         border-top: 1px solid var(--border);
       }
 
+      #panel {
+        top: 42%;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: auto;
+        max-width: none;
+        max-height: none;
+        border-radius: 0;
+        border-width: 1px 0 0;
+      }
+
+      #app-main.detail #legend { left: 12px; right: auto; }
+
       #legend .aqi-scale span {
         min-width: 0;
       }
@@ -1297,10 +1406,32 @@
 
 <body>
   <header id="app-header">
+    <div class="header-main">
     <a class="brand" href="./">Goa AQI</a>
+    <div id="hdr-clock" aria-live="polite">
+      <svg id="hdr-clock-svg" width="46" height="46" viewBox="-32 -32 64 64" aria-hidden="true"></svg>
+      <div class="c-text">
+        <div class="c-time" id="hdr-clock-time"></div>
+        <div class="c-date" id="hdr-clock-date"></div>
+        <span class="c-live" id="hdr-clock-live">Live</span>
+        <button class="c-now" id="hdr-clock-now" type="button" title="Back to the current time (Esc)" onclick="backToLive()" hidden>&#8634; Now</button>
+      </div>
+    </div>
+    <div id="hdr-temp">
+      <svg id="hdr-temp-svg" width="16" height="46" viewBox="0 0 16 46" aria-hidden="true">
+        <rect x="4.5" y="1.5" width="7" height="34" rx="3.5" fill="var(--surface-1)" stroke="var(--muted)" stroke-width="1"/>
+        <circle cx="8" cy="38" r="6.5" fill="var(--surface-1)" stroke="var(--muted)" stroke-width="1"/>
+        <rect id="hdr-temp-fill" x="6" y="20" width="4" height="18" rx="2"/>
+        <circle id="hdr-temp-bulb" cx="8" cy="38" r="5"/>
+      </svg>
+      <div class="t-text">
+        <div class="t-val"><span id="hdr-temp-val">&ndash;</span><span class="t-unit">°C</span></div>
+        <div class="t-cap">Temperature</div>
+      </div>
+    </div>
     <div class="goa-stats" id="goa-stats">
       <div class="metric" id="goa-aqi-stat">
-        <div class="stat-label"><span id="goa-aqi-label">Average AQI</span> <span id="goa-updated"></span></div>
+        <div class="stat-label metric-head"><span class="metric-name">AQI</span><span class="metric-sub" id="goa-updated"></span></div>
         <div class="metric-row">
           <span id="goa-aqi" class="aqi-pill">&ndash;</span>
           <div class="metric-col gauge-col">
@@ -1313,8 +1444,8 @@
           </div>
         </div>
       </div>
-      <span class="stat-divider"></span>
       <div class="metric" id="goa-pm25-stat">
+        <div class="stat-label metric-head"><span class="metric-name">PM2.5</span><span class="metric-sub">fine particles</span></div>
         <div class="metric-row">
           <span class="metric-value"><span class="metric-num" id="goa-pm25">&ndash;</span><span class="metric-unit">µg/m³</span></span>
           <div class="metric-col gauge-col">
@@ -1322,14 +1453,13 @@
             <div class="metric-caption" id="goa-pm25-gauge-cap"></div>
           </div>
           <div class="metric-col spark-col hide-medium">
-            <div class="metric-toplabel" id="goa-pm25-limit"></div>
             <span class="metric-spark" id="goa-pm25-spark"></span>
             <div class="metric-caption" id="goa-pm25-spark-cap"></div>
           </div>
         </div>
       </div>
-      <span class="stat-divider"></span>
       <div class="metric" id="goa-pm10-stat">
+        <div class="stat-label metric-head"><span class="metric-name">PM10</span><span class="metric-sub">coarse particles</span></div>
         <div class="metric-row">
           <span class="metric-value"><span class="metric-num" id="goa-pm10">&ndash;</span><span class="metric-unit">µg/m³</span></span>
           <div class="metric-col gauge-col">
@@ -1337,24 +1467,18 @@
             <div class="metric-caption" id="goa-pm10-gauge-cap"></div>
           </div>
           <div class="metric-col spark-col hide-medium">
-            <div class="metric-toplabel" id="goa-pm10-limit"></div>
             <span class="metric-spark" id="goa-pm10-spark"></span>
             <div class="metric-caption" id="goa-pm10-spark-cap"></div>
           </div>
         </div>
       </div>
-      <div class="alert-box" id="goa-alerts">
-        <div>
-          <div class="stat-label" id="goa-alerts-label">Alerts</div>
-          <div class="stat-value" id="goa-alerts-value">&ndash;</div>
-        </div>
-        <div class="hide-1366" title="Online station with the highest AQI right now. Click its name to open it.">
-          <div class="stat-label">Highest AQI</div>
-          <div class="stat-value" id="goa-max">&ndash;</div>
-        </div>
-        <a class="btn-subscribe" href="https://ntfy.sh/goa-aqi" target="_blank" rel="noopener"
-          title="Get a push notification (via ntfy) when a station reports AQI above 150, exceeds the NAAQS 24h norm, or reads above its usual range for the time of day">🔔<span class="hide-medium-inline"> Subscribe</span></a>
-      </div>
+    </div>
+    </div>
+    <div class="alert-strip" id="goa-alerts" role="status">
+      <div class="as-status" id="goa-alerts-status">&ndash;</div>
+      <div class="as-top" id="goa-max" title="Online station with the highest AQI right now. Click its name to open it."></div>
+      <a class="as-notify" href="https://ntfy.sh/goa-aqi" target="_blank" rel="noopener"
+        title="Get a push notification (via ntfy) when a station reports AQI above 150, exceeds the NAAQS 24h norm, or reads above its usual range for the time of day">🔔 Get alert notifications</a>
     </div>
   </header>
 
@@ -1369,16 +1493,12 @@
             <button data-sort="distance" onclick="setListSort('distance')" hidden>Distance</button>
           </div>
         </div>
-        <div class="list-caption"><span>Station</span><span>AQI, last 24 h</span></div>
+        <div class="list-caption"><span>Station</span><span><span class="list-loading" id="list-loading" hidden>loading&hellip; </span><select id="list-field" aria-label="Sparkline parameter" onchange="setListField(this.value)"></select>, <select id="list-range" aria-label="Sparkline range" onchange="setListRange(this.value)"></select></span></div>
         <ul class="station-list" id="station-list"><li class="list-caption">Loading stations&hellip;</li></ul>
         <details id="offline-group" hidden>
           <summary id="offline-summary">Offline</summary>
           <ul class="station-list" id="offline-list"></ul>
         </details>
-      </div>
-      <div id="panel">
-        <button class="back-btn" id="panel-close">&larr; All stations</button>
-        <div id="panel-body"></div>
       </div>
     </aside>
 
@@ -1403,6 +1523,12 @@
           <summary>Map layers</summary>
           <div class="row" style="margin-top:6px;">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="toggle-aqi-heat" checked onchange="toggleAqiHeatLayer(this.checked)">
+              <span class="swatch" style="background:linear-gradient(90deg,#00e400,#ffd400,#ff7e00,#ff0000);opacity:0.75"></span>AQI Heatmap
+            </label>
+          </div>
+          <div class="row">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
               <input type="checkbox" id="toggle-active-mining-blocks" checked
                 onchange="toggleActiveMiningBlocksLayer(this.checked)">
               <span class="swatch" style="background:#dc2626;opacity:0.6"></span>Active Mining Blocks
@@ -1410,14 +1536,15 @@
           </div>
           <div class="row">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" id="toggle-mining-leases" checked onchange="toggleMiningLeasesLayer(this.checked)">
+              <input type="checkbox" id="toggle-mining-leases" onchange="toggleMiningLeasesLayer(this.checked)">
               <span class="swatch" style="background:#a8a29e;opacity:0.6"></span>Historical Mining Blocks
             </label>
           </div>
           <div class="row">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" id="toggle-osm-mining-routes" onchange="toggleOsmMiningRoutesLayer(this.checked)">
-              <span class="swatch" style="background:#f97316"></span>Mining Routes <a
+              <input type="checkbox" id="toggle-osm-mining-routes" checked
+                onchange="toggleOsmMiningRoutesLayer(this.checked)">
+              <span class="swatch" style="background:#f97316;opacity:0.5"></span>Mining Routes <a
                 href='https://www.openstreetmap.org/relation/21147086' target="_blank" rel="noopener">(OSM)</a>
             </label>
           </div>
@@ -1429,12 +1556,23 @@
           </div>
           <div class="row">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="toggle-regional-plan" onchange="toggleRegionalPlanLayer(this.checked)">
+              Regional Plan <a href='https://mapwarper.net/mosaics/2054' target="_blank" rel="noopener">(MapWarper)</a>
+            </label>
+          </div>
+          <div class="row">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
               <input type="checkbox" id="toggle-maptiler-satellite" onchange="toggleSatelliteLayer(this.checked)">
               Satellite Imagery
             </label>
           </div>
         </details>
       </div>
+    </div>
+
+    <div id="panel" role="dialog" aria-label="Station detail">
+      <button class="back-btn" id="panel-close" title="Close (back to the list)">Close &#x2715;</button>
+      <div id="panel-body"></div>
     </div>
   </main>
 
@@ -1641,7 +1779,7 @@
     }
 
     // Readout for the selected station, shown at the top of its detail view
-    // in the sidebar. Compares live readings with the usual range for this
+    // in the detail pane. Compares live readings with the usual range for this
     // hour of the day (last 30 days), and the trailing 24h PM averages with
     // the NAAQS norms. Goa as a whole is summarised in the header instead
     // (renderHeader).
@@ -1699,7 +1837,7 @@
     // Hourly history per station: hourly means from the daily CSVs (loaded
     // when a station is opened; up to 30 days), then the live last-24 h
     // hourly points from sparkRows, which take over where they start.
-    let csvHourly = new Map(); // device_id -> [{ t, aqi, pm25, pm10 }]
+    let csvHourly = new Map(); // device_id -> [{ t, aqi, pm25, ... every CHART_FIELD_ORDER field }]
     let historyCache = new Map();
 
     function rebuildCsvHourly() {
@@ -1710,13 +1848,13 @@
           const t = Date.parse(r.time);
           if (!Number.isFinite(t)) continue;
           const k = Math.floor(t / HOUR_MS);
-          const b = byHour.get(k) || { aqi: [], pm25: [], pm10: [] };
-          for (const f of ['aqi', 'pm25', 'pm10']) { const v = toNum(r[f]); if (v !== null) b[f].push(v); }
-          byHour.set(k, b);
+          let b = byHour.get(k);
+          if (!b) { b = Object.fromEntries(CHART_FIELD_ORDER.map(f => [f, []])); byHour.set(k, b); }
+          for (const f of CHART_FIELD_ORDER) { const v = toNum(r[f]); if (v !== null) b[f].push(v); }
         }
         const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
         csvHourly.set(id, [...byHour.entries()].sort((a, b) => a[0] - b[0])
-          .map(([k, b]) => ({ t: k * HOUR_MS + HOUR_MS / 2, aqi: mean(b.aqi), pm25: mean(b.pm25), pm10: mean(b.pm10) })));
+          .map(([k, b]) => ({ t: k * HOUR_MS + HOUR_MS / 2, ...Object.fromEntries(CHART_FIELD_ORDER.map(f => [f, mean(b[f])])) })));
       }
       historyCache.clear();
     }
@@ -1784,11 +1922,33 @@
       return globalInspectT != null ? valueAt(p.device_id, 'aqi', globalInspectT) : toNum(p.aqi);
     }
 
+    // Rebuilds the 'aqi-heat' source from the AQI each station shows on the
+    // map. `aqiById` (device_id -> AQI) overrides it, for a station-chart
+    // inspection; otherwise it's displayAqi() (live, or the header-inspected
+    // hour). Offline stations count as no data while live, since their realtime
+    // values are frozen at their last reading (drawn grey by aqi-heat-nodata).
+    function updateHeatmap(aqiById = null) {
+      const source = mapLoaded && map.getSource('aqi-heat');
+      if (!source || !lastGeoJson) return;
+      const features = [];
+      for (const f of lastGeoJson.features) {
+        const p = f.properties;
+        let v;
+        if (aqiById) v = aqiById.get(p.device_id);
+        else if (globalInspectT == null && !p.online) v = null;
+        else v = displayAqi(p);
+        const hasData = v != null && Number.isFinite(v);
+        features.push({ type: 'Feature', geometry: f.geometry, properties: { heat_aqi: hasData ? v : 0, has_data: hasData } });
+      }
+      source.setData({ type: 'FeatureCollection', features });
+    }
+
     function renderGlobalInspect() {
       renderHeader();
       renderStationList();
       if (!lastGeoJson || !mapLoaded) return;
       syncMarkers(lastGeoJson);
+      updateHeatmap();
       // Circle colors follow via feature-state. Only features this code set
       // are cleared, and by setting null: MapLibre 4.7 throws during render
       // after removeFeatureState on a feature that never had state.
@@ -1878,33 +2038,40 @@
       });
     });
 
-    async function fetchSparkRows(deviceId) {
-      const res = await fetch(`${GETDATA_API_URL}?device_id=${encodeURIComponent(deviceId)}&interval=1d`);
+    async function fetchSparkRows(deviceId, interval = '1d') {
+      const res = await fetch(`${GETDATA_API_URL}?device_id=${encodeURIComponent(deviceId)}&interval=${interval}`);
       if (!res.ok) throw new Error(`getdata ${res.status}`);
       const data = await res.json();
       if (!Array.isArray(data)) return [];
       const rows = data
-        .map(r => ({ t: Date.parse(r.time), aqi: toNum(r.aqi), pm25: toNum(r.pm25), pm10: toNum(r.pm10) }))
+        .map(r => ({ t: Date.parse(r.time), ...Object.fromEntries(CHART_FIELD_ORDER.map(f => [f, toNum(r[f])])) }))
         .filter(r => Number.isFinite(r.t) && r.aqi !== null)
         .sort((a, b) => a.t - b.t);
-      rows.forEach((r, i) => { if (i < rows.length - 1 && r.t % HOUR_MS === 0) r.t += HOUR_MS / 2; });
+      // hourly averages (1d) are labelled with the start of their hour
+      if (interval === '1d') rows.forEach((r, i) => { if (i < rows.length - 1 && r.t % HOUR_MS === 0) r.t += HOUR_MS / 2; });
       return rows;
     }
 
-    async function loadSparklines() {
-      if (!lastGeoJson) return;
-      sparkLoadedAt = Date.now();
+    // Fetches `interval` for every online station, 6 at a time.
+    async function fetchAllStations(interval) {
       const ids = lastGeoJson.features.filter(f => f.properties.online).map(f => f.properties.device_id);
       const next = new Map();
       let i = 0;
       const worker = async () => {
         while (i < ids.length) {
           const id = ids[i++];
-          try { next.set(id, await fetchSparkRows(id)); } catch (err) { console.warn('sparkline fetch failed', id, err); }
+          try { next.set(id, await fetchSparkRows(id, interval)); } catch (err) { console.warn(`getdata ${interval} failed`, id, err); }
         }
       };
       await Promise.all(Array.from({ length: 6 }, worker));
-      sparkRows = next;
+      return next;
+    }
+
+    async function loadSparklines() {
+      if (!lastGeoJson) return;
+      sparkLoadedAt = Date.now();
+      if (listRange === '1h') loadRecentRows(); // not awaited
+      sparkRows = await fetchAllStations('1d');
       historyCache.clear();
       renderStationList();
       renderHeader();
@@ -1938,9 +2105,10 @@
     // opts.band: [{ t, low, high }] drawn as a gray "usual range" band behind
     // the line; opts.refs: values to mark with dashed lines (AQI breakpoints).
     function sparklineSvg(points, width, height, endColor, opts = {}) {
-      const { minSpan = SPARK_MIN_SPAN, refs: refValues = [100, 150], band = null, mark = null, breaches = null, limit = null, end = null, lineColor = null } = opts;
-      const t1 = end ?? Date.now(), t0 = t1 - 24 * HOUR_MS;
-      points = (points || []).filter(p => p.t >= t0 - HOUR_MS && p.t <= t1 + HOUR_MS);
+      const { minSpan = SPARK_MIN_SPAN, refs: refValues = [100, 150], band = null, mark = null, breaches = null, limit = null, end = null, lineColor = null, span = 24 * HOUR_MS, gapMs = 2.5 * HOUR_MS } = opts;
+      const t1 = end ?? Date.now(), t0 = t1 - span;
+      const slack = Math.min(HOUR_MS, span / 12);
+      points = (points || []).filter(p => p.t >= t0 - slack && p.t <= t1 + slack);
       if (points.length < 2) return `<svg width="${width}" height="${height}"></svg>`;
       const pad = 3;
       const bandPts = (band || []).filter(b => b.t >= t0 && b.t <= t1);
@@ -1951,12 +2119,12 @@
       const y = v => height - pad - Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * (height - pad * 2);
       // Older history comes from the hourly cron's CSVs, which only have 3–8
       // hours a day. Keep the line continuous, but draw the stretches that
-      // bridge missing hours (gaps over 2.5 h) at lower opacity, so
+      // bridge missing hours (gaps over `gapMs`, 2.5 h by default) at lower opacity, so
       // interpolated parts are visible as such.
       const P = p => `${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`;
       let d = '', bridges = '';
       points.forEach((p, i) => {
-        if (i && p.t - points[i - 1].t > 2.5 * HOUR_MS) { bridges += `M${P(points[i - 1])}L${P(p)}`; d += `M${P(p)}`; }
+        if (i && p.t - points[i - 1].t > gapMs) { bridges += `M${P(points[i - 1])}L${P(p)}`; d += `M${P(p)}`; }
         else d += `${i ? 'L' : 'M'}${P(p)}`;
       });
       const last = points[points.length - 1];
@@ -1991,6 +2159,12 @@
       return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">${gradDef}${bandSvg}${breachSvg}${refs}${mark ? `<line x1="${x(mark.t).toFixed(1)}" x2="${x(mark.t).toFixed(1)}" y1="0" y2="${height}" stroke="#0b0b0b" stroke-opacity="0.5" stroke-width="1" stroke-dasharray="2 2"/>` : ''}${bridges ? `<path d="${bridges}" fill="none" stroke="${stroke}" stroke-width="${lineColor ? 1.8 : 1.4}" stroke-opacity="0.35" stroke-linejoin="round" stroke-linecap="round"/>` : ''}<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${lineColor ? 1.8 : 1.4}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(last.t)}" cy="${y(last.v)}" r="3" fill="${endColor}" stroke="#fff" stroke-width="1"/>${mark && mark.v != null ? `<circle cx="${x(mark.t).toFixed(1)}" cy="${y(mark.v).toFixed(1)}" r="3" fill="#2a78d6" stroke="#fff" stroke-width="1"/>` : ''}</svg>`;
     }
 
+    function trendDecimalHtml(delta, decimals, unitSuffix = '') {
+      const r = Number(delta.toFixed(decimals));
+      if (r === 0) return `<span>steady${unitSuffix}</span>`;
+      return r > 0 ? `<span class="up">▲${r}${unitSuffix}</span>` : `<span class="down">▼${-r}${unitSuffix}</span>`;
+    }
+
     function trendHtml(delta, unitSuffix = '') {
       if (delta == null) return '';
       const r = Math.round(delta);
@@ -2013,8 +2187,7 @@
     // the usual range for this hour), and the highest AQI right now.
     function renderAlertSummary(online, now) {
       const box = document.getElementById('goa-alerts');
-      const labelWrap = document.getElementById('goa-alerts-label').parentElement;
-      const valueEl = document.getElementById('goa-alerts-value');
+      const statusEl = document.getElementById('goa-alerts-status');
       const alerting = online
         .map(p => ({ p, ev: stationEval.get(p.device_id) }))
         .filter(x => x.ev && x.ev.alert)
@@ -2022,17 +2195,30 @@
       const top = online.reduce((best, p) => (toNum(p.aqi) ?? -1) > (toNum(best?.aqi) ?? -1) ? p : best, null);
       box.classList.toggle('active', alerting.length > 0);
 
-      const topHtml = top
-        ? `<span class="mini-aqi" style="background:${aqiColor(toNum(top.aqi))};color:${aqiTextColor(toNum(top.aqi))}">${Math.round(toNum(top.aqi))}</span> <a class="station-link" onclick="selectStation('${top.device_id}', { fly: true })">${shortStationName(top.device_id)}</a>`
-        : '';
-      valueEl.innerHTML = alerting.length
-        ? `<span style="color:var(--worse)">⚠ ${alerting.length} station${alerting.length > 1 ? 's' : ''}</span>`
-        : '<span style="color:var(--better)">✓ None</span>';
-      document.getElementById('goa-max').innerHTML = topHtml || '–';
-      labelWrap.title = alerting.length
+      // Breakdown by condition (a station can count under more than one).
+      const unhealthy = alerting.filter(x => x.ev.unhealthy).length;
+      const naaqs = alerting.filter(x => x.ev.naaqs.length).length;
+      const usual = alerting.filter(x => x.ev.above.length).length;
+      const parts = [
+        unhealthy && `${unhealthy} above AQI ${UNHEALTHY_AQI}`,
+        naaqs && `${naaqs} above the NAAQS 24h PM limit`,
+        usual && `${usual} above usual for ${hourRangeLabel(now)}`
+      ].filter(Boolean);
+      const s = n => n === 1 ? '' : 's';
+      statusEl.innerHTML = alerting.length
+        ? `<span class="as-head">⚠ ${alerting.length} of ${online.length} station${s(online.length)} exceeding limits</span><span class="as-detail">${parts.join(' · ')}</span>`
+        : `<span class="as-head">✓ No stations exceeding limits</span><span class="as-detail">All ${online.length} online stations are within AQI ${UNHEALTHY_AQI}, the NAAQS 24h PM limits and their usual range</span>`;
+      statusEl.title = alerting.length
         ? `Stations meeting an alert condition (AQI above ${UNHEALTHY_AQI}, 24h PM above the NAAQS norm, or AQI/PM above the usual range for ${hourRangeLabel(now)}):\n\n` +
           alerting.map(({ p, ev }) => `• ${shortStationName(p.device_id)} (AQI ${Math.round(toNum(p.aqi))}): ${alertReasons(ev).join('; ')}`).join('\n')
         : `No online station is above AQI ${UNHEALTHY_AQI}, above the NAAQS 24h norm, or above its usual range for ${hourRangeLabel(now)}.`;
+
+      const topAqi = top ? toNum(top.aqi) : null;
+      document.getElementById('goa-max').innerHTML = topAqi == null ? '' :
+        `<span class="as-label">Highest AQI</span>` +
+        `<span class="mini-aqi" style="background:${aqiColor(topAqi)};color:${aqiTextColor(topAqi)}">${Math.round(topAqi)}</span>` +
+        `<a class="station-link" onclick="selectStation('${top.device_id}', { fly: true })">${shortStationName(top.device_id)}</a>` +
+        `<span class="as-detail">${aqiCategory(topAqi)}</span>`;
     }
 
     // Dial gauge for departure from normal. The arc runs from -90° (far
@@ -2209,7 +2395,7 @@
       ].filter((l, i, a) => l !== '' || a[i + 1]).join('\n').trim();
       gaugeEl.setAttribute('aria-label', `${label} ${statusText}. ${trendText}`);
       const gaugeCap = document.getElementById(`goa-${field}-gauge-cap`);
-      gaugeCap.textContent = `${label} ${!range ? '' : status === 'above' ? 'Above Normal' : status === 'below' ? 'Below Normal' : 'Normal'}`.trim();
+      gaugeCap.textContent = !range ? '' : status === 'above' ? 'Above Normal' : status === 'below' ? 'Below Normal' : 'Normal';
       gaugeCap.className = `metric-caption ${range ? status || '' : ''}`;
       if (field !== 'aqi') {
         document.getElementById(`goa-${field}-stat`).title = `Average ${label} of ${online.length} online stations.\n${metricDriversText(field, now)}`;
@@ -2260,7 +2446,7 @@
         const shownT = inspectT ?? now;
         const at = breaches.reduce((a, b) => Math.abs(b.t - shownT) < Math.abs(a.t - shownT) ? b : a);
         const exceeding = at.count > 0 || at.goaAbove;
-        sparkCap.textContent = exceeding ? 'Exceeding Limits' : 'Within Limits';
+        sparkCap.textContent = exceeding ? '24h Limit Exceeded' :'Within 24h Limit';
         sparkCap.className = `metric-caption ${exceeding ? 'above' : ''}`;
         sparkCap.title = exceeding
           ? `${at.count} of ${at.total} stations had an hourly ${label} average above the NAAQS 24-hour limit (${limit} µg/m³) at ${hourRangeLabel(at.t)}${at.goaAbove ? ', and so did the Goa average' : ''}.`
@@ -2275,8 +2461,141 @@
     }
 
     // ---- Header: Goa-wide readings ----
+    // ---- Header clock -----------------------------------------------------
+    // A 12 h analog clock (IST) for the time being shown: live, or the
+    // header/station-chart inspection moment. Each hand tweens along the
+    // shortest way round to its new angle (requestAnimationFrame, easeOutCubic),
+    // so scrubbing moves the hands smoothly instead of jumping.
+    const CLOCK = { r: 29, anim: 450 };
+    const clockState = { hour: null, min: null, raf: 0, built: false, night: null };
+
+    function buildClock() {
+      const svg = document.getElementById('hdr-clock-svg');
+      if (!svg) return false;
+      let ticks = '';
+      for (let i = 0; i < 12; i++) {
+        const a = i * 30 * Math.PI / 180, major = i % 3 === 0;
+        const r0 = CLOCK.r - (major ? 6 : 3.5), r1 = CLOCK.r - 1.5;
+        ticks += `<line class="c-tick" x1="${(r0 * Math.sin(a)).toFixed(2)}" y1="${(-r0 * Math.cos(a)).toFixed(2)}" x2="${(r1 * Math.sin(a)).toFixed(2)}" y2="${(-r1 * Math.cos(a)).toFixed(2)}" stroke-width="${major ? 1.8 : 1}" stroke-linecap="round"/>`;
+      }
+      svg.innerHTML = `
+        <circle class="c-face" r="${CLOCK.r}" stroke="rgba(11,11,11,0.18)" stroke-width="1"/>
+        ${ticks}
+        <g id="hdr-clock-sky" transform="translate(0,11)"></g>
+        <text id="hdr-clock-ampm" y="-9" text-anchor="middle" font-size="7" font-weight="700" letter-spacing="0.5"></text>
+        <line class="c-hand" id="hdr-clock-hour" x1="0" y1="3" x2="0" y2="-14" stroke-width="2.6" stroke-linecap="round"/>
+        <line class="c-hand" id="hdr-clock-min" x1="0" y1="4" x2="0" y2="-22" stroke-width="1.6" stroke-linecap="round"/>
+        <circle r="2.2" fill="var(--series-1)"/>`;
+      clockState.built = true;
+      return true;
+    }
+
+    function setClockDayNight(night) {
+      if (clockState.night === night) return;
+      clockState.night = night;
+      const svg = document.getElementById('hdr-clock-svg');
+      const fg = night ? '#e8e6f2' : '#2b2a27';
+      svg.querySelector('.c-face').setAttribute('fill', night ? '#1f2740' : '#fdf6df');
+      svg.querySelectorAll('.c-tick, .c-hand').forEach(el => el.setAttribute('stroke', fg));
+      document.getElementById('hdr-clock-sky').innerHTML = night
+        // crescent moon
+        ? '<path d="M1.5,-4.5 A4.5,4.5 0 1 0 1.5,4.5 A3.4,3.4 0 1 1 1.5,-4.5 Z" fill="#f3d98b"/>'
+        // sun with rays
+        : '<circle r="2.8" fill="#f2a516"/>' + Array.from({ length: 8 }, (_, i) => {
+            const a = i * Math.PI / 4;
+            return `<line x1="${(4.2 * Math.cos(a)).toFixed(2)}" y1="${(4.2 * Math.sin(a)).toFixed(2)}" x2="${(5.8 * Math.cos(a)).toFixed(2)}" y2="${(5.8 * Math.sin(a)).toFixed(2)}" stroke="#f2a516" stroke-width="1" stroke-linecap="round"/>`;
+          }).join('');
+      document.getElementById('hdr-clock-ampm').setAttribute('fill', night ? '#b9b6cc' : '#898781');
+    }
+
+    function drawClockHands(hourDeg, minDeg) {
+      document.getElementById('hdr-clock-hour').setAttribute('transform', `rotate(${hourDeg.toFixed(2)})`);
+      document.getElementById('hdr-clock-min').setAttribute('transform', `rotate(${minDeg.toFixed(2)})`);
+    }
+
+    // `timeLabel` overrides the digital time (an hour range for a header
+    // sparkline inspection, which is hourly).
+    function updateClock(t, live, timeLabel) {
+      if (!clockState.built && !buildClock()) return;
+      // IST wall-clock parts, independent of the viewer's time zone.
+      const ist = new Date(t + 5.5 * 3600 * 1000);
+      const h24 = ist.getUTCHours(), m = ist.getUTCMinutes();
+      const targetMin = m * 6, targetHour = ((h24 % 12) + m / 60) * 30;
+      setClockDayNight(h24 < 6 || h24 >= 18);
+      document.getElementById('hdr-clock-ampm').textContent = h24 < 12 ? 'AM' : 'PM';
+      document.getElementById('hdr-clock-date').textContent =
+        ist.toLocaleDateString('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      document.getElementById('hdr-clock-time').textContent = timeLabel ? timeLabel + ' IST' :
+        ist.toLocaleTimeString('en-IN', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hour12: true }) + ' IST';
+      const box = document.getElementById('hdr-clock');
+      box.classList.toggle('inspecting', !live);
+      document.getElementById('hdr-clock-live').hidden = !live;
+      document.getElementById('hdr-clock-now').hidden = live;
+
+      // Shortest way round from the angle currently drawn to the target.
+      const fromH = clockState.hour ?? targetHour, fromM = clockState.min ?? targetMin;
+      const toH = fromH + ((((targetHour - fromH) % 360) + 540) % 360 - 180);
+      const toM = fromM + ((((targetMin - fromM) % 360) + 540) % 360 - 180);
+      cancelAnimationFrame(clockState.raf);
+      if (prefersReducedMotion || clockState.hour == null) {
+        clockState.hour = toH; clockState.min = toM;
+        drawClockHands(toH, toM);
+        return;
+      }
+      const start = performance.now();
+      const step = now => {
+        const k = Math.min(1, (now - start) / CLOCK.anim), e = 1 - Math.pow(1 - k, 3);
+        clockState.hour = fromH + (toH - fromH) * e;
+        clockState.min = fromM + (toM - fromM) * e;
+        drawClockHands(clockState.hour, clockState.min);
+        if (k < 1) clockState.raf = requestAnimationFrame(step);
+      };
+      clockState.raf = requestAnimationFrame(step);
+    }
+
+    // ---- Header temperature --------------------------------------------------
+    const TEMP_SCALE = { min: 15, max: 45 }; // °C mapped to an empty / full tube
+    const TUBE = { top: 3, bottom: 38 };
+
+    // Blue (cool) through amber to red (hot) across TEMP_SCALE.
+    function tempColor(v) {
+      if (v == null) return '#b8b8b8';
+      const k = Math.max(0, Math.min(1, (v - TEMP_SCALE.min) / (TEMP_SCALE.max - TEMP_SCALE.min)));
+      return `hsl(${Math.round(210 - 210 * k)}, 70%, ${k < 0.5 ? 50 : 48}%)`;
+    }
+
+    function updateTemp() {
+      if (!lastGeoJson) return;
+      let mean, vals = [];
+      if (globalInspectT != null) {
+        mean = goaValueAt('temp', globalInspectT).mean;
+      } else {
+        vals = lastGeoJson.features.map(f => f.properties).filter(p => p.online).map(p => toNum(p.temp)).filter(v => v !== null);
+        mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+      }
+      document.getElementById('hdr-temp-val').textContent = mean == null ? '–' : mean.toFixed(1);
+      const k = mean == null ? 0 : Math.max(0, Math.min(1, (mean - TEMP_SCALE.min) / (TEMP_SCALE.max - TEMP_SCALE.min)));
+      const y = TUBE.bottom - k * (TUBE.bottom - TUBE.top);
+      const fill = document.getElementById('hdr-temp-fill');
+      fill.setAttribute('y', y.toFixed(2));
+      fill.setAttribute('height', (TUBE.bottom - y).toFixed(2));
+      fill.setAttribute('fill', tempColor(mean));
+      document.getElementById('hdr-temp-bulb').setAttribute('fill', tempColor(mean));
+      const when = globalInspectT != null ? `at ${hourRangeLabel(globalInspectT)} IST` : 'now';
+      document.getElementById('hdr-temp').title = mean == null ? 'No temperature readings.'
+        : `Average temperature ${when}: ${mean.toFixed(1)} °C` +
+          (vals.length ? `, from ${vals.length} online stations (${Math.min(...vals).toFixed(1)}–${Math.max(...vals).toFixed(1)} °C).` : '.') +
+          '\n\nThese are the monitors\' own sensor readings, likely warmed by the enclosure and electronics, so they usually run several degrees above the actual air temperature. Use them for changes over time, not as a weather reading.';
+    }
+
+    // Keep the live clock ticking between data refreshes.
+    setInterval(() => { if (globalInspectT == null) updateClock(Date.now(), true); }, 15000);
+
     function renderHeader() {
       if (!lastGeoJson) return;
+      updateClock(globalInspectT ?? Date.now(), globalInspectT == null,
+        globalInspectT != null && !inspectRow ? hourRangeLabel(globalInspectT) : null);
+      updateTemp();
       const now = Date.now();
       const online = lastGeoJson.features.map(f => f.properties).filter(p => p.online && toNum(p.aqi) !== null);
       const aqis = online.map(p => toNum(p.aqi));
@@ -2291,14 +2610,12 @@
       const newest = Math.max(...online.map(p => Date.parse(p.time)).filter(Number.isFinite));
       const updatedEl = document.getElementById('goa-updated');
       if (globalInspectT != null) {
-        // Inspecting: say which time the header, map and list are showing.
-        const day = new Date(globalInspectT).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
-        updatedEl.innerHTML = `at ${hourRangeLabel(globalInspectT)}, ${day}${globalInspectPinned || inspectPinned ? ' 📌' : ''} <a class="live-link" title="Back to live" onclick="backToLive()">✕</a>`;
+        // Inspecting: the header clock says which time is shown.
+        updatedEl.textContent = '';
       } else {
         updatedEl.textContent = Number.isFinite(newest) ? (now - newest < 60000 ? 'updated just now' : `updated ${formatAgo(now - newest)} ago`) : '';
       }
-      document.getElementById('goa-aqi-stat').classList.toggle('inspecting', globalInspectT != null);
-      document.getElementById('goa-aqi-label').textContent = globalInspectT != null ? 'AQI' : 'Average AQI';
+      for (const f of ['aqi', 'pm25', 'pm10']) document.getElementById(`goa-${f}-stat`).classList.toggle('inspecting', globalInspectT != null);
       // Tooltip: how many stations are online, and how long each offline one has been down.
       const all = lastGeoJson.features.map(f => f.properties);
       const offline = all.filter(p => !p.online)
@@ -2317,7 +2634,7 @@
       for (const field of ['pm25', 'pm10']) renderNaaqsLine(field, now);
     }
 
-    // What NAAQS is, shown in the "24h Limit" tooltips.
+    // What NAAQS is, shown in the PM caption tooltips.
     const NAAQS_ABOUT = [
       'About NAAQS:',
       'India\'s National Ambient Air Quality Standards, notified by the Central Pollution Control Board (CPCB) in 2009 under the Air (Prevention and Control of Pollution) Act, 1981. They set the legal limits for 12 pollutants.',
@@ -2335,27 +2652,23 @@
       return timelineEvents.filter(e => e.end >= fromMs && e.start <= toMs).map(e => e.name);
     }
 
-    // "24h Limit: 60" above a PM sparkline: the NAAQS 24-hour limit, red
-    // with a warning when Goa's trailing 24 h average is above it. The
-    // tooltip has the average and what drives it (data coverage, the
-    // stations pulling it up, how many exceed the limit, context events)
-    // and what NAAQS is.
+    // NAAQS details appended to the tooltip of the caption under a PM
+    // sparkline ("Within 24h Limit"), after the hour-specific line that
+    // renderHeaderMetric just set: Goa's trailing 24 h average and what
+    // drives it (data coverage, the stations pulling it up, how many exceed
+    // the limit, context events), and what NAAQS is. Must run after
+    // renderHeaderMetric, which resets the caption's title.
     function renderNaaqsLine(field, now) {
-      const el = document.getElementById(`goa-${field}-limit`);
+      const el = document.getElementById(`goa-${field}-spark-cap`);
+      const head = el.title ? el.title + '\n\n' : '';
       const label = SENSOR_META[field].label;
       const limit = NAAQS_24H[field];
       const g = summary && summary.goa.avg24h;
       const avg = g ? g[field] : null;
       if (avg == null) {
-        el.className = 'metric-toplabel';
-        el.textContent = `24h Limit: ${limit}`;
-        el.title = `Not enough data for a 24 h average yet.\n\n${NAAQS_ABOUT}`;
+        el.title = `${head}Not enough data for a 24 h average yet.\n\n${NAAQS_ABOUT}`;
         return;
       }
-      const over = avg > limit;
-      el.className = `metric-toplabel ${over ? 'above' : ''}`;
-      el.textContent = `${over ? '⚠ ' : ''}24h Limit: ${limit}`;
-
       const online = lastGeoJson.features.map(f => f.properties).filter(p => p.online);
       const stationAvgs = online
         .map(p => ({ id: p.device_id, v: summary.stations[p.device_id]?.avg24h?.[field] }))
@@ -2377,7 +2690,7 @@
       const events = Number.isFinite(generated) ? eventsBetween(generated - 24 * HOUR_MS, generated) : [];
       if (events.length) lines.push('', `Events in this window: ${events.join(', ')}`);
       lines.push('', NAAQS_ABOUT);
-      el.title = lines.filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
+      el.title = head + lines.filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
     }
 
     // Short "what's driving it" lines for a header metric tooltip: highest
@@ -2409,6 +2722,76 @@
       renderStationList();
     }
 
+    // List sparklines: which field, over which window. 1h uses the live
+    // 10-minute getdata (interval=1h), 24h the live hourly sparkRows, and
+    // 1w/1m/3m the daily CSVs (loaded on demand), hourly for 1w and as IST
+    // daily means for 1m/3m, where hourly points would just be noise at 92px.
+    const LIST_RANGES = {
+      '1h': { label: 'last 1 h', span: HOUR_MS, gapMs: 25 * 60 * 1000 },
+      '24h': { label: 'last 24 h', span: 24 * HOUR_MS, gapMs: 2.5 * HOUR_MS },
+      '1w': { label: 'last week', span: 7 * 24 * HOUR_MS, gapMs: 2.5 * HOUR_MS, csvDays: 7 },
+      '1m': { label: 'last month', span: 30 * 24 * HOUR_MS, gapMs: 36 * HOUR_MS, csvDays: 30, daily: true },
+      '3m': { label: 'last 3 months', span: 91 * 24 * HOUR_MS, gapMs: 36 * HOUR_MS, csvDays: 91, daily: true }
+    };
+    // minimum y span per field, so sensor noise doesn't look like a swing
+    const LIST_MIN_SPAN = { aqi: 30, pm25: 15, pm10: 20, pm1: 10, co: 200, co2: 50, no2: 5, o3: 5, so2: 5, temp: 2, hum: 5 };
+    let listField = 'aqi';
+    let listRange = '24h';
+    let recentRows = new Map(); // device_id -> last hour at ~10-minute resolution
+    let recentLoadedAt = 0;
+
+    document.getElementById('list-field').innerHTML = CHART_FIELD_ORDER
+      .map(f => `<option value="${f}">${SENSOR_META[f].label}</option>`).join('');
+    document.getElementById('list-range').innerHTML = Object.entries(LIST_RANGES)
+      .map(([k, o]) => `<option value="${k}"${k === listRange ? ' selected' : ''}>${o.label}</option>`).join('');
+
+    function setListField(field) {
+      listField = field;
+      renderStationList();
+    }
+
+    async function setListRange(range) {
+      listRange = range;
+      renderStationList();
+      const opt = LIST_RANGES[range];
+      const loading = document.getElementById('list-loading');
+      loading.hidden = false;
+      try {
+        if (range === '1h' && Date.now() - recentLoadedAt > SPARK_REFRESH_MS) await loadRecentRows();
+        else if (opt.csvDays) await loadCsvDays(opt.csvDays);
+      } catch (err) {
+        console.warn('list history load failed', err);
+      }
+      if (listRange === range) { loading.hidden = true; renderStationList(); }
+    }
+
+    async function loadRecentRows() {
+      if (!lastGeoJson) return;
+      recentLoadedAt = Date.now();
+      recentRows = await fetchAllStations('1h');
+      if (listRange === '1h') renderStationList();
+    }
+
+    function dailyMeans(points) {
+      const IST = 5.5 * HOUR_MS, DAY = 24 * HOUR_MS;
+      const byDay = new Map();
+      for (const p of points) {
+        const k = Math.floor((p.t + IST) / DAY);
+        const b = byDay.get(k) || { sum: 0, n: 0 };
+        b.sum += p.v; b.n++;
+        byDay.set(k, b);
+      }
+      return [...byDay.entries()].sort((a, b) => a[0] - b[0])
+        .map(([k, b]) => ({ t: k * DAY - IST + DAY / 2, v: b.sum / b.n }));
+    }
+
+    function listSeries(id) {
+      const f = listField, opt = LIST_RANGES[listRange];
+      const rows = listRange === '1h' ? (recentRows.get(id) || []) : historyRows(id);
+      const points = rows.filter(r => r[f] != null).map(r => ({ t: r.t, v: r[f] }));
+      return opt.daily ? dailyMeans(points) : points;
+    }
+
     function stationRowHtml(p) {
       const id = p.device_id;
       const aqi = displayAqi(p);
@@ -2418,20 +2801,40 @@
       const sub = [];
       if (listSort === 'distance' && stationDistanceKm.has(id)) sub.push(`${stationDistanceKm.get(id).toFixed(1)} km`);
       if (p.online) {
-        const ago = inspectT != null ? valueAt(id, 'aqi', inspectT - HOUR_MS) : aqiHourAgo(id, Date.now());
-        if (ago != null && aqi != null) sub.push(trendHtml(aqi - ago, ' in 1h'));
-        if (inspectT == null && ev && ev.status.aqi === 'above') sub.push('<span class="up">above usual</span>'); // live status only
+        // the sub line follows the sparkline's field: its value (unless AQI,
+        // which the chip shows) and change over the last hour
+        const f = listField;
+        const val = f === 'aqi' ? aqi : (inspectT != null ? valueAt(id, f, inspectT) : toNum(p[f]));
+        if (f !== 'aqi' && val != null) sub.push(`<span title="${SENSOR_META[f].label}${p[f + '_unit'] ? ', ' + p[f + '_unit'] : ''}">${val.toFixed(Math.abs(val) >= 100 ? 0 : SENSOR_META[f].decimals)}</span>`);
+        const ago = inspectT != null ? valueAt(id, f, inspectT - HOUR_MS) : valueHourAgo(id, Date.now(), f);
+        if (ago != null && val != null) {
+          const d = val - ago, dec = Math.abs(d) < 10 ? Math.min(1, SENSOR_META[f].decimals) : 0;
+          sub.push(dec ? trendDecimalHtml(d, dec, ' in 1h') : trendHtml(d, ' in 1h'));
+        }
+        if (inspectT == null && ev && ev.status[f] === 'above') sub.push('<span class="up">above usual</span>'); // live status only
       } else {
         sub.push(p.time ? `last seen ${new Date(p.time).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })}` : 'offline');
       }
       if (!sub.length || listSort !== 'distance') sub.unshift(nameParts.slice(1, 2).join('') || id);
-      const points = historyRows(id).filter(r => r.aqi !== null).map(r => ({ t: r.t, v: r.aqi }));
+      const points = listSeries(id);
+      const opt = LIST_RANGES[listRange];
+      const isAqi = listField === 'aqi';
+      const markV = !inspectT || opt.daily ? null : isAqi ? aqi : valueAt(id, listField, inspectT);
+      const sparkOpts = {
+        lineColor: isAqi ? aqiLineColor : null,
+        refs: isAqi ? [100, 150] : [],
+        minSpan: LIST_MIN_SPAN[listField] ?? SPARK_MIN_SPAN,
+        span: opt.span,
+        gapMs: opt.gapMs,
+        mark: inspectT != null ? { t: inspectT, v: markV } : null,
+        end: headerAnchorT
+      };
       const alertTitle = ev && ev.alert ? ` title="${alertReasons(ev).join('\n').replace(/"/g, '&quot;')}"` : '';
       const cls = ['station-row', id === currentDeviceId ? 'selected' : '', id === hoveredDeviceId ? 'hovered' : ''].join(' ');
       return `<li class="${cls}" data-id="${id}"${alertTitle}>
         <span class="aqi-chip" style="background:${aqiColor(p.online || inspectT != null ? aqi : null)};color:${aqiTextColor(p.online || inspectT != null ? aqi : null)}">${aqi == null ? '–' : Math.round(aqi)}${ev && ev.alert ? '<span class="alert-icon">!</span>' : ''}</span>
         <span style="min-width:0"><div class="s-name">${shortStationName(id)}</div><div class="s-sub">${sub.join(' · ')}</div></span>
-        ${p.online ? sparklineSvg(points, 92, 28, '#52514e', { lineColor: aqiLineColor, mark: inspectT != null ? { t: inspectT, v: aqi } : null, end: headerAnchorT }) : '<span></span>'}
+        ${p.online ? sparklineSvg(points, 92, 28, '#52514e', sparkOpts) : '<span></span>'}
       </li>`;
     }
 
@@ -2981,6 +3384,7 @@
       const source = map.getSource('aqi');
       if (source) source.setData(geojson);
       syncMarkers(geojson);
+      updateHeatmap();
     }
 
     async function refreshLiveData() {
@@ -3039,6 +3443,21 @@
         }
       });
 
+      // Goa Regional Plan, a georeferenced MapWarper mosaic. Off by default.
+      map.addSource('regional-plan', {
+        type: 'raster',
+        tiles: ['https://mapwarper.net/mosaics/tile/2054/{z}/{x}/{y}.png'],
+        tileSize: 256,
+        attribution: "Regional Plan via <a href='https://mapwarper.net/mosaics/2054' target='_blank'>MapWarper</a>"
+      });
+
+      map.addLayer({
+        id: 'regional-plan',
+        type: 'raster',
+        source: 'regional-plan',
+        layout: { visibility: 'none' }
+      });
+
       // Historical mining lease boundaries (NCOG Mining Surveillance System,
       // via Datameet) - added under the AQI points layer so sensor clicks
       // are unaffected. Styled muted/desaturated to recede behind the
@@ -3056,6 +3475,7 @@
         type: 'fill',
         source: 'india-mining',
         'source-layer': 'NCOG_Major_Mining_Leases',
+        layout: { visibility: 'none' },
         paint: { 'fill-color': '#a8a29e', 'fill-opacity': 0.08 }
       });
 
@@ -3064,6 +3484,7 @@
         type: 'line',
         source: 'india-mining',
         'source-layer': 'NCOG_Major_Mining_Leases',
+        layout: { visibility: 'none' },
         paint: { 'line-color': '#78716c', 'line-width': 0.5, 'line-dasharray': [2, 1.5] }
       });
 
@@ -3073,6 +3494,7 @@
         source: 'india-mining',
         'source-layer': 'NCOG_Major_Mining_Leases',
         layout: {
+          visibility: 'none',
           'text-field': [
             'step', ['zoom'],
             ['to-string', ['get', 'mineral_na']],
@@ -3134,6 +3556,48 @@
         }
       });
 
+      // Iron ore transport routes: OSM relation 21147086, cached and simplified
+      // for z14 by `npm run build:mining-routes` (data/mining-routes.geojson,
+      // ~50KB) so it can be shown by default without hitting the OSM API.
+      // Added before the AQI layers so the lines sit under the stations.
+      map.addSource('osm-mining-routes', {
+        type: 'geojson',
+        data: 'data/mining-routes.geojson',
+        attribution: "<a href='https://www.openstreetmap.org/relation/21147086' target='_blank'>Mining transport routes</a> (© OpenStreetMap contributors, ODbL)"
+      });
+
+      map.addLayer({
+        id: 'osm-mining-routes-line',
+        type: 'line',
+        source: 'osm-mining-routes',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#f97316',
+          'line-opacity': 0.5,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2.5, 12, 4, 15, 7]
+        }
+      });
+
+      map.addLayer({
+        id: 'osm-mining-routes-label',
+        type: 'symbol',
+        source: 'osm-mining-routes',
+        minzoom: 10,
+        layout: {
+          'symbol-placement': 'line',
+          'symbol-spacing': 400,
+          'text-field': 'Iron Ore Transport Routes',
+          'text-size': 11,
+          'text-font': ['Noto Sans Bold'],
+          'text-letter-spacing': 0.05
+        },
+        paint: {
+          'text-color': '#9a3412',
+          'text-halo-color': '#ffffff',
+          'text-halo-width': 1.4
+        }
+      });
+
       // promoteId lets device_id double as the MapLibre feature id, so
       // setFeatureState/removeFeatureState below can target a specific
       // station without needing numeric feature ids in the GeoJSON.
@@ -3161,6 +3625,47 @@
           ['to-number', ['get', 'aqi'], -1]
         ]
       ];
+
+      // AQI heat glow: one soft, fully blurred circle per station in its own
+      // AQI color (same breakpoints as aqiColor()), so the color is always
+      // the station's category. A true heatmap layer colors by summed
+      // density instead, which made every blob's visible edge green and let
+      // clustered stations add up. It has its own source whose `heat_aqi` is
+      // whatever AQI the map is showing (live, or the inspected hour), kept
+      // in sync by updateHeatmap(). Stations with no data (offline while
+      // live, or no reading near the inspected hour) are grey at 0.5 opacity.
+      // Worse AQI sorts on top where glows overlap.
+      map.addSource('aqi-heat', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      // "No data" veil: half-opacity grey over the basemap everywhere, so
+      // only the area around stations shows an AQI color.
+      map.addLayer({
+        id: 'aqi-nodata-veil',
+        type: 'background',
+        paint: { 'background-color': '#9aa0a6', 'background-opacity': 0.5 }
+      });
+      map.addLayer({
+        id: 'aqi-heat',
+        type: 'circle',
+        source: 'aqi-heat',
+        layout: { 'circle-sort-key': ['case', ['get', 'has_data'], ['get', 'heat_aqi'], -1] },
+        paint: {
+          'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 8, 22, 10, 55, 12, 140, 14, 320],
+          'circle-blur': 1,
+          'circle-color': [
+            'case', ['!', ['get', 'has_data']], '#9aa0a6',
+            ['step', ['get', 'heat_aqi'],
+              '#00e400', 51,
+              '#ffd400', 101,
+              '#ff7e00', 151,
+              '#ff0000', 201,
+              '#8f3f97', 301,
+              '#7e0023']
+          ],
+          'circle-opacity': ['case', ['get', 'has_data'], 0.75, 0.5],
+          'circle-stroke-width': 0
+        }
+      });
+      updateHeatmap();
 
       // Invisible larger circle used purely as the click/hover hit-area -
       // the visible 'aqi-points' circle below is only 2px, far too small to
@@ -3357,6 +3862,19 @@
       map.setLayoutProperty('mapwarper-109993', 'visibility', visible ? 'visible' : 'none');
     }
 
+    // The veil only makes sense under the glow, so both toggle together.
+    const AQI_HEAT_LAYERS = ['aqi-nodata-veil', 'aqi-heat'];
+    function toggleAqiHeatLayer(visible) {
+      AQI_HEAT_LAYERS.forEach(id => {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+      });
+    }
+
+    function toggleRegionalPlanLayer(visible) {
+      if (!map.getLayer('regional-plan')) return;
+      map.setLayoutProperty('regional-plan', 'visibility', visible ? 'visible' : 'none');
+    }
+
     const MINING_LEASE_LAYERS = ['mining-leases-fill', 'mining-leases-line', 'mining-leases-label'];
     function toggleMiningLeasesLayer(visible) {
       MINING_LEASE_LAYERS.forEach(id => {
@@ -3371,80 +3889,11 @@
       });
     }
 
-    // Mining transport routes relation, fetched on first use rather than at
-    // setupMapLayers() time - it's a 300+ way relation (~1MB of JSON) that's
-    // only relevant when someone actually wants to compare it, unlike the
-    // always-visible lease layers above. api.openstreetmap.org's full.json
-    // (not Overpass) is used because it returns node coordinates inline
-    // with each way, needed to build LineString geometry client-side; it
-    // sends Access-Control-Allow-Origin so it's fetchable from the Pages
-    // origin. Cached as a promise so re-checking the box after the first
-    // load just toggles visibility instead of re-fetching.
-    const OSM_MINING_ROUTES_RELATION_ID = 21147086;
-    let osmMiningRoutesLoad = null;
-
-    async function loadOsmMiningRoutesGeoJson() {
-      const res = await fetch(`https://api.openstreetmap.org/api/0.6/relation/${OSM_MINING_ROUTES_RELATION_ID}/full.json`);
-      if (!res.ok) throw new Error(`OSM API ${res.status}`);
-      const { elements } = await res.json();
-      const nodeCoords = new Map();
-      const ways = [];
-      for (const el of elements) {
-        if (el.type === 'node') nodeCoords.set(el.id, [el.lon, el.lat]);
-        else if (el.type === 'way') ways.push(el);
-      }
-      const features = ways
-        .map(way => ({
-          type: 'Feature',
-          properties: { osm_way_id: way.id, ...(way.tags || {}) },
-          geometry: {
-            type: 'LineString',
-            coordinates: way.nodes.map(id => nodeCoords.get(id)).filter(Boolean)
-          }
-        }))
-        .filter(f => f.geometry.coordinates.length >= 2);
-      return { type: 'FeatureCollection', features };
-    }
-
-    function ensureOsmMiningRoutesLayer() {
-      if (!osmMiningRoutesLoad) {
-        osmMiningRoutesLoad = loadOsmMiningRoutesGeoJson().then(geojson => {
-          map.addSource('osm-mining-routes', {
-            type: 'geojson',
-            data: geojson,
-            attribution: `<a href='https://www.openstreetmap.org/relation/${OSM_MINING_ROUTES_RELATION_ID}' target='_blank'>Mining transport routes</a> (© OpenStreetMap contributors, ODbL)`
-          });
-          // Inserted below the AQI hit-circle layer so route lines never
-          // intercept sensor clicks or visually sit on top of the points.
-          map.addLayer({
-            id: 'osm-mining-routes-line',
-            type: 'line',
-            source: 'osm-mining-routes',
-            layout: { visibility: 'none' },
-            paint: { 'line-color': '#f97316', 'line-width': 2 }
-          }, 'aqi-points-hit');
-        });
-      }
-      return osmMiningRoutesLoad;
-    }
-
-    async function toggleOsmMiningRoutesLayer(visible) {
-      const checkbox = document.getElementById('toggle-osm-mining-routes');
-      if (visible) {
-        checkbox.disabled = true;
-        try {
-          await ensureOsmMiningRoutesLayer();
-          map.setLayoutProperty('osm-mining-routes-line', 'visibility', 'visible');
-        } catch (err) {
-          console.error('Failed to load OSM mining transport routes', err);
-          checkbox.checked = false;
-          osmMiningRoutesLoad = null; // allow retry on next check
-        } finally {
-          checkbox.disabled = false;
-        }
-      } else if (map.getLayer('osm-mining-routes-line')) {
-        map.setLayoutProperty('osm-mining-routes-line', 'visibility', 'none');
-      }
+    const OSM_MINING_ROUTE_LAYERS = ['osm-mining-routes-line', 'osm-mining-routes-label'];
+    function toggleOsmMiningRoutesLayer(visible) {
+      OSM_MINING_ROUTE_LAYERS.forEach(id => {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+      });
     }
 
     if (map.loaded()) {
@@ -3628,19 +4077,25 @@
     }
 
     async function openPanel(props) {
-      const sidebar = document.getElementById('sidebar');
       const body = document.getElementById('panel-body');
-      sidebar.classList.add('detail');
-      sidebar.scrollTop = 0;
+      document.getElementById('app-main').classList.add('detail');
+      document.getElementById('panel').scrollTop = 0;
       destroyCharts();
       currentDeviceId = props.device_id;
       currentPanelProps = props;
+      // A pinned moment (station-chart pin or header pin) survives switching
+      // stations: the header/map stay on it while the new history loads,
+      // then the new station's charts are pinned to their nearest reading.
+      // A mere hover is dropped as before.
+      const keepChartPin = inspectPinned && inspectRow ? { t: Date.parse(inspectRow.time), field: inspectField } : null;
+      const keepPinnedT = keepChartPin ? keepChartPin.t : (globalInspectPinned ? globalInspectT : null);
       currentDeviceRows = [];
       currentDeviceAllRows = [];
       inspectRow = null;
       inspectPinned = false;
       inspectField = null;
-      if (headerAnchorT != null) { headerAnchorT = null; globalInspectT = null; globalInspectPinned = false; }
+      if (keepPinnedT != null) { globalInspectT = keepPinnedT; globalInspectPinned = true; }
+      else if (headerAnchorT != null) { headerAnchorT = null; globalInspectT = null; globalInspectPinned = false; }
 
       body.innerHTML = `
         <h2>${stationName(props.device_id)}</h2>
@@ -3678,32 +4133,64 @@
       renderReadout();
       if (lastGeoJson) syncMarkers(lastGeoJson); // selected outline
       renderStationList();
+      // the list stays visible beside the pane: keep the open station's row in view
+      document.querySelector(`.station-row[data-id="${props.device_id}"]`)?.scrollIntoView({ block: 'nearest' });
       await loadDeviceHistory(props.device_id);
+      if (currentDeviceId !== props.device_id) return; // switched again while loading
+      if (keepChartPin && globalInspectT === keepChartPin.t) repinChartAt(keepChartPin.t, keepChartPin.field);
+    }
+
+    // Pins the open station's charts to its reading nearest `t` (within
+    // 40 min, like valueAt). With no reading that close, the header pin set
+    // by openPanel stays in place instead.
+    function repinChartAt(t, field) {
+      if (!currentDeviceRows.length) return;
+      const row = findNearestRow(currentDeviceRows, t);
+      if (!row || Math.abs(Date.parse(row.time) - t) > 40 * 60 * 1000) { renderGlobalInspect(); return; }
+      inspectPinned = true;
+      applyInspect(row, field && chartsByField[field] ? field : 'aqi');
+      updateUrlState();
     }
 
     // Fetches up to MAX_RANGE_DAYS (+1 buffer day) worth of daily CSV files
     // once per panel-open; range switches afterwards filter this in memory
     // rather than refetching, so the 1D/1W/1M buttons feel instant.
     async function fetchDeviceHistory(deviceId) {
-      if (!manifest || !manifest.csvFiles || !manifest.csvFiles.length) return [];
-      const files = manifest.csvFiles.slice(-(MAX_RANGE_DAYS + 1));
-      const byDevice = new Map();
+      await loadCsvDays(MAX_RANGE_DAYS + 1);
+      // the list may have loaded more days (3 months); the panel's ranges stop at MAX_RANGE_DAYS
+      return filterRowsByRange(allDeviceRowsMap.get(deviceId) || [], MAX_RANGE_DAYS + 1);
+    }
+
+    // Daily CSVs are fetched once each (cached by filename) and shared by
+    // the station panel (30 days) and the list sparklines (up to 3 months).
+    // allDeviceRowsMap holds every station's rows from every file loaded so
+    // far; it drives map feature-state during inspect, and csvHourly.
+    const csvFileCache = new Map(); // filename -> Promise<rows[]>
+    async function loadCsvDays(days) {
+      if (!manifest || !manifest.csvFiles || !manifest.csvFiles.length) return;
+      const files = manifest.csvFiles.slice(-days);
+      if (files.every(f => csvFileCache.has(f))) { await Promise.all(files.map(f => csvFileCache.get(f))); return; }
       for (const file of files) {
-        try {
-          const text = await fetch(CSV_DIR + file).then(r => r.text());
-          for (const row of parseCsv(text)) {
-            let arr = byDevice.get(row.device_id);
-            if (!arr) { arr = []; byDevice.set(row.device_id, arr); }
-            arr.push(row);
-          }
-        } catch (err) {
-          console.warn('Failed to load', file, err);
+        if (!csvFileCache.has(file)) {
+          csvFileCache.set(file, fetch(CSV_DIR + file).then(r => r.text()).then(parseCsv).catch(err => {
+            console.warn('Failed to load', file, err);
+            csvFileCache.delete(file); // retry next time
+            return [];
+          }));
+        }
+      }
+      await Promise.all(files.map(f => csvFileCache.get(f)));
+      const byDevice = new Map();
+      for (const p of csvFileCache.values()) {
+        for (const row of await p) {
+          let arr = byDevice.get(row.device_id);
+          if (!arr) { arr = []; byDevice.set(row.device_id, arr); }
+          arr.push(row);
         }
       }
       for (const arr of byDevice.values()) arr.sort((a, b) => a.time.localeCompare(b.time));
-      allDeviceRowsMap = byDevice; // every station's rows from this fetch, used to drive map feature-state during inspect
-      rebuildCsvHourly(); // ...and the header's history beyond the live last 24 h
-      return byDevice.get(deviceId) || [];
+      allDeviceRowsMap = byDevice;
+      rebuildCsvHourly(); // ...and the header's/list's history beyond the live last 24 h
     }
 
     function filterRowsByRange(rows, rangeDays) {
@@ -3872,8 +4359,12 @@
         chartsByField[field] = chart;
       });
 
-      applyInspect(inspectRow, inspectField); // re-apply an in-progress inspection (e.g. after a range switch) to the freshly built charts
-      if (!inspectRow && globalInspectT != null) renderGlobalInspect(); // ...or the hour pinned in the header
+      // Re-apply an in-progress inspection (e.g. after a range switch) to the
+      // freshly built charts, or the hour pinned in the header. Only live
+      // goes through applyInspect(null), which would also clear the header.
+      if (inspectRow) applyInspect(inspectRow, inspectField);
+      else if (globalInspectT != null) renderGlobalInspect();
+      else applyInspect(null);
     }
 
     async function loadDeviceHistory(deviceId) {
@@ -3963,8 +4454,10 @@
           const marker = markersByDevice.get(deviceId);
           if (marker) renderMarkerBalloon(marker.getElement(), f.properties.aqi, null, null, null, null, false, isSelected, stationEval.get(deviceId));
         });
+        updateHeatmap();
         return;
       }
+      const heatAqi = new Map();
       const effectiveField = field || 'aqi'; // which field's value+bar the balloon shows; defaults to aqi
       const targetMs = new Date(row.time).getTime();
       lastGeoJson.features.forEach(f => {
@@ -3976,7 +4469,7 @@
         const state = {};
         if (nearest) {
           const aqiVal = Number(nearest.aqi);
-          if (!Number.isNaN(aqiVal)) state.aqi_inspect = aqiVal;
+          if (!Number.isNaN(aqiVal) && nearest.aqi !== '') { state.aqi_inspect = aqiVal; heatAqi.set(deviceId, aqiVal); }
           const fieldVal = Number(nearest[effectiveField]);
           if (!Number.isNaN(fieldVal)) state[`${effectiveField}_inspect`] = fieldVal;
         }
@@ -4011,6 +4504,7 @@
           console.warn('Failed to update feature state for', deviceId, err);
         }
       });
+      updateHeatmap(heatAqi);
     }
 
     // Single entry point for showing an inspected timestamp (or null = live):
@@ -4143,8 +4637,7 @@
     }
 
     document.getElementById('panel-close').addEventListener('click', () => {
-      const sidebar = document.getElementById('sidebar');
-      sidebar.classList.remove('detail');
+      document.getElementById('app-main').classList.remove('detail');
       const previousId = currentDeviceId;
       destroyCharts();
       currentDeviceId = null;
@@ -4162,8 +4655,8 @@
       renderStationList();
       const legendInspectRow = document.getElementById('legend-inspect-row');
       if (legendInspectRow) legendInspectRow.style.display = 'none';
-      // back in the list: bring the station we just left into view
-      document.querySelector(`.station-row[data-id="${previousId}"]`)?.scrollIntoView({ block: 'center' });
+      // bring the station we just left into view in the list
+      document.querySelector(`.station-row[data-id="${previousId}"]`)?.scrollIntoView({ block: 'nearest' });
     });
 
     init();
