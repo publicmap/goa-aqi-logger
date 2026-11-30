@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-30T03:48:41.034Z",
+  "updatedAt": "2026-11-30T14:38:12.887Z",
   "source": "https://www.aqionline.in/dashboard",
   "devices": [
     {
@@ -535,25 +535,6 @@
       "online": true
     },
     {
-      "device_id": "MCT2408036",
-      "latitude": 15.171567,
-      "longitude": 74.067106,
-      "sensors": [
-        "aqi",
-        "co",
-        "co2",
-        "hum",
-        "no2",
-        "o3",
-        "pm1",
-        "pm10",
-        "pm25",
-        "so2",
-        "temp"
-      ],
-      "online": true
-    },
-    {
       "device_id": "MCT2408031",
       "latitude": 15.290833,
       "longitude": 74.149167,
@@ -647,6 +628,25 @@
         "temp"
       ],
       "online": true
+    },
+    {
+      "device_id": "MCT2408036",
+      "latitude": 15.171567,
+      "longitude": 74.067106,
+      "sensors": [
+        "aqi",
+        "co",
+        "co2",
+        "hum",
+        "no2",
+        "o3",
+        "pm1",
+        "pm10",
+        "pm25",
+        "so2",
+        "temp"
+      ],
+      "online": false
     },
     {
       "device_id": "MCT2408047",
