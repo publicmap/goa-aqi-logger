@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T18:15:56.043Z",
+  "updatedAt": "2026-12-23T23:33:45.797Z",
   "source": "https://www.aqionline.in/dashboard",
   "devices": [
     {
@@ -941,6 +941,7 @@
     "aqi-20261220.csv",
     "aqi-20261221.csv",
     "aqi-20261222.csv",
-    "aqi-20261223.csv"
+    "aqi-20261223.csv",
+    "aqi-20261224.csv"
   ]
 }
